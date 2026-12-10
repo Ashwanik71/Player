@@ -9,7 +9,8 @@ android {
 
     defaultConfig {
         def abiFilter = project.findProperty("abiFilter")
-        applicationId "com.brouken.player"
+        // Personal "Just Player LED" build: separate app id so it installs next to the original Just Player.
+        applicationId "com.brouken.player.led"
         minSdkVersion 24
         targetSdkVersion 36
         versionCode 221

@@ -83,6 +83,15 @@ public class SettingsActivity extends AppCompatActivity {
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             setPreferencesFromResource(R.xml.root_preferences, rootKey);
 
+            // Ambient LEDs (WLED) settings, shown first.
+            Preference wledSettings = new Preference(requireContext());
+            wledSettings.setTitle("Ambient LEDs (WLED)");
+            wledSettings.setSummary("Light your WLED strip from the video");
+            wledSettings.setOrder(-1);
+            wledSettings.setIntent(new android.content.Intent(requireContext(),
+                    com.brouken.player.wled.WledSettingsActivity.class));
+            getPreferenceScreen().addPreference(wledSettings);
+
             Preference preferenceAutoPiP = findPreference("autoPiP");
             if (preferenceAutoPiP != null) {
                 preferenceAutoPiP.setEnabled(Utils.isPiPSupported(this.getContext()));

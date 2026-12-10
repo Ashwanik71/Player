@@ -697,6 +697,19 @@
             android:configChanges="orientation"
             android:theme="@style/Transparent" />
         <activity
+            android:name=".wled.WledSettingsActivity"
+            android:exported="true"
+            android:label="LED Settings"
+            android:screenOrientation="locked"
+            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name=".SettingsActivity"
             android:exported="true"
             android:label="@string/pref_title"

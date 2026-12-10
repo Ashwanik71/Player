@@ -1,0 +1,85 @@
+name: Build Just Player LED APK
+
+# Personal build of Just Player with Ambient LEDs (WLED). Runs on every push to the
+# wled-ambient-leds branch, or manually from the Actions tab ("Run workflow").
+
+on:
+  push:
+    branches: [wled-ambient-leds]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-just-player-led
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Just Player LED APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.NUVIO_LED_KEYSTORE_B64 }}
+        run: |
+          # With the NUVIO_LED_KEYSTORE_B64 secret every build is signed by the same key,
+          # so new versions install over old ones and keep your settings.
+          KS="$RUNNER_TEMP/led.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS"
+            echo "Using the saved signing key."
+          else
+            echo "::warning::No NUVIO_LED_KEYSTORE_B64 secret found. Using a one-time key: uninstall the previous Just Player LED before installing this build."
+            keytool -genkeypair -keystore "$KS" -storepass nuvioled -keypass nuvioled -alias nuvioled \
+              -dname "CN=Just Player LED personal build" -keyalg RSA -keysize 2048 -validity 20000
+          fi
+          echo "LED_KEYSTORE=$KS" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleLatestUniversalRelease --stacktrace \
+            -Pandroid.injected.signing.store.file="$LED_KEYSTORE" \
+            -Pandroid.injected.signing.store.password=nuvioled \
+            -Pandroid.injected.signing.key.alias=nuvioled \
+            -Pandroid.injected.signing.key.password=nuvioled
+
+      - name: Rename APK
+        run: |
+          cp app/build/outputs/apk/latestUniversal/release/*.apk Just-Player-LED.apk
+          ls -la Just-Player-LED.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Just-Player-LED
+          path: Just-Player-LED.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish as the "led-latest" download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete led-latest --yes --cleanup-tag || true
+          gh release create led-latest Just-Player-LED.apk \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Just Player LED (latest build)" \
+            --notes "Personal build of Just Player with Ambient LEDs (WLED). Built from commit $GITHUB_SHA."

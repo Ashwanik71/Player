@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="wled_protocol_entries">
+        <item>DDP (recommended, port 4048)</item>
+        <item>DRGB (port 21324)</item>
+        <item>WARLS (port 21324)</item>
+    </string-array>
+    <string-array name="wled_protocol_values">
+        <item>DDP</item>
+        <item>DRGB</item>
+        <item>WARLS</item>
+    </string-array>
+
+    <string-array name="wled_corner_entries">
+        <item>Bottom left</item>
+        <item>Bottom right</item>
+        <item>Top left</item>
+        <item>Top right</item>
+    </string-array>
+    <string-array name="wled_corner_values">
+        <item>BOTTOM_LEFT</item>
+        <item>BOTTOM_RIGHT</item>
+        <item>TOP_LEFT</item>
+        <item>TOP_RIGHT</item>
+    </string-array>
+
+    <string-array name="wled_direction_entries">
+        <item>Clockwise</item>
+        <item>Counter-clockwise</item>
+    </string-array>
+    <string-array name="wled_direction_values">
+        <item>CLOCKWISE</item>
+        <item>COUNTER_CLOCKWISE</item>
+    </string-array>
+
+    <string-array name="wled_color_order_values">
+        <item>RGB</item>
+        <item>GRB</item>
+        <item>BGR</item>
+        <item>BRG</item>
+        <item>RBG</item>
+        <item>GBR</item>
+    </string-array>
+
+    <string-array name="wled_style_entries">
+        <item>Standard: balanced, natural colors</item>
+        <item>Cinema: gentle smoothing for movies</item>
+        <item>Gaming: fast response, punchy colors</item>
+        <item>Vivid: extra saturation for bright rooms</item>
+        <item>Eye Care: dimmer and warmer for night</item>
+        <item>Custom</item>
+    </string-array>
+    <string-array name="wled_style_values">
+        <item>STANDARD</item>
+        <item>CINEMA</item>
+        <item>GAMING</item>
+        <item>VIVID</item>
+        <item>EYE_CARE</item>
+        <item>CUSTOM</item>
+    </string-array>
+
+    <string-array name="wled_fps_entries">
+        <item>20 per second</item>
+        <item>30 per second (recommended)</item>
+        <item>45 per second</item>
+        <item>60 per second</item>
+    </string-array>
+    <string-array name="wled_fps_values">
+        <item>20</item>
+        <item>30</item>
+        <item>45</item>
+        <item>60</item>
+    </string-array>
+
+    <string-array name="wled_after_entries">
+        <item>Return to WLED\'s own lighting</item>
+        <item>Turn the LEDs off</item>
+    </string-array>
+    <string-array name="wled_after_values">
+        <item>RESTORE</item>
+        <item>TURN_OFF</item>
+    </string-array>
+
+    <string-array name="wled_test_entries">
+        <item>Off</item>
+        <item>Edge check: top red, right green, bottom blue, left white</item>
+        <item>Strip start (green) to end (red)</item>
+        <item>White</item>
+        <item>Red</item>
+        <item>Green</item>
+        <item>Blue</item>
+    </string-array>
+    <string-array name="wled_test_values">
+        <item>OFF</item>
+        <item>EDGES</item>
+        <item>START_END</item>
+        <item>WHITE</item>
+        <item>RED</item>
+        <item>GREEN</item>
+        <item>BLUE</item>
+    </string-array>
+</resources>

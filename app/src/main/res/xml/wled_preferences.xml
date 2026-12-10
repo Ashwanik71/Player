@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory app:title="Ambient LEDs (WLED)">
+
+        <SwitchPreferenceCompat
+            app:key="wled_enabled"
+            app:defaultValue="false"
+            app:title="Sync LEDs with video"
+            app:summaryOn="On: the strip follows the picture while a video plays"
+            app:summaryOff="Off" />
+
+        <EditTextPreference
+            app:key="wled_ip"
+            app:title="WLED address"
+            android:dialogMessage="IP address of your WLED controller, for example 192.168.1.66"
+            app:useSimpleSummaryProvider="true" />
+
+        <Preference
+            app:key="wled_check"
+            app:title="Check connection"
+            app:summary="Press to test the address" />
+
+        <ListPreference
+            app:key="wled_protocol"
+            app:defaultValue="DDP"
+            app:entries="@array/wled_protocol_entries"
+            app:entryValues="@array/wled_protocol_values"
+            app:title="Protocol"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="LED layout (copy from WLED TV, Perimeter Geometry)">
+
+        <EditTextPreference
+            app:key="wled_top"
+            app:defaultValue="54"
+            app:title="Top LEDs"
+            app:useSimpleSummaryProvider="true" />
+
+        <EditTextPreference
+            app:key="wled_right"
+            app:defaultValue="30"
+            app:title="Right LEDs (as you face the TV)"
+            app:useSimpleSummaryProvider="true" />
+
+        <EditTextPreference
+            app:key="wled_bottom"
+            app:defaultValue="54"
+            app:title="Bottom LEDs"
+            app:useSimpleSummaryProvider="true" />
+
+        <EditTextPreference
+            app:key="wled_left"
+            app:defaultValue="30"
+            app:title="Left LEDs (as you face the TV)"
+            app:useSimpleSummaryProvider="true" />
+
+        <Preference
+            app:key="wled_total"
+            android:selectable="false"
+            app:title="Total LEDs" />
+
+        <ListPreference
+            app:key="wled_corner"
+            app:defaultValue="BOTTOM_LEFT"
+            app:entries="@array/wled_corner_entries"
+            app:entryValues="@array/wled_corner_values"
+            app:title="Start corner (where the first LED is)"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            app:key="wled_direction"
+            app:defaultValue="CLOCKWISE"
+            app:entries="@array/wled_direction_entries"
+            app:entryValues="@array/wled_direction_values"
+            app:title="Direction (facing the TV)"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            app:key="wled_color_order"
+            app:defaultValue="RGB"
+            app:entries="@array/wled_color_order_values"
+            app:entryValues="@array/wled_color_order_values"
+            app:title="Color order (keep RGB unless colors look swapped)"
+            app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            app:key="wled_rgbw"
+            app:defaultValue="false"
+            app:title="RGBW strip (SK6812)"
+            app:summary="Only if your strip has a separate white LED (DDP only)" />
+
+        <SeekBarPreference
+            app:key="wled_depth"
+            android:defaultValue="12"
+            android:max="30"
+            app:min="3"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            app:title="Edge depth (%)"
+            app:summary="How far into the picture each LED looks" />
+
+        <SwitchPreferenceCompat
+            app:key="wled_letterbox"
+            app:defaultValue="true"
+            app:title="Ignore black bars"
+            app:summary="Follow the real picture edge in widescreen movies" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Colors">
+
+        <ListPreference
+            app:key="wled_style"
+            app:defaultValue="STANDARD"
+            app:entries="@array/wled_style_entries"
+            app:entryValues="@array/wled_style_values"
+            app:title="Color style (sets the sliders below)"
+            app:useSimpleSummaryProvider="true" />
+
+        <SeekBarPreference
+            app:key="wled_brightness"
+            android:defaultValue="100"
+            android:max="100"
+            app:min="5"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:title="Brightness (%)" />
+
+        <SeekBarPreference
+            app:key="wled_saturation"
+            android:defaultValue="160"
+            android:max="300"
+            app:min="50"
+            app:seekBarIncrement="10"
+            app:showSeekBarValue="true"
+            app:title="Saturation (%)" />
+
+        <SeekBarPreference
+            app:key="wled_contrast"
+            android:defaultValue="100"
+            android:max="150"
+            app:min="50"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:title="Contrast (%)" />
+
+        <SeekBarPreference
+            app:key="wled_response"
+            android:defaultValue="40"
+            android:max="100"
+            app:min="10"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:title="Response speed"
+            app:summary="Lower is smoother, higher reacts faster (WLED TV smoothing x100)" />
+
+        <SeekBarPreference
+            app:key="wled_black"
+            android:defaultValue="8"
+            android:max="50"
+            app:min="0"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            app:title="Black level cutoff"
+            app:summary="Dark scenes at or below this turn the LEDs off" />
+
+        <SeekBarPreference
+            app:key="wled_gain_r"
+            android:defaultValue="100"
+            android:max="250"
+            app:min="20"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:title="Red gain (%)" />
+
+        <SeekBarPreference
+            app:key="wled_gain_g"
+            android:defaultValue="100"
+            android:max="250"
+            app:min="20"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:title="Green gain (%)" />
+
+        <SeekBarPreference
+            app:key="wled_gain_b"
+            android:defaultValue="100"
+            android:max="250"
+            app:min="20"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:title="Blue gain (%)" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Behavior">
+
+        <ListPreference
+            app:key="wled_fps"
+            app:defaultValue="30"
+            app:entries="@array/wled_fps_entries"
+            app:entryValues="@array/wled_fps_values"
+            app:title="Update rate"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            app:key="wled_after"
+            app:defaultValue="RESTORE"
+            app:entries="@array/wled_after_entries"
+            app:entryValues="@array/wled_after_values"
+            app:title="When playback ends"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Test (stop WLED TV first, or both apps will fight over the LEDs)">
+
+        <ListPreference
+            app:key="wled_test"
+            app:defaultValue="OFF"
+            app:entries="@array/wled_test_entries"
+            app:entryValues="@array/wled_test_values"
+            app:title="Test pattern"
+            app:useSimpleSummaryProvider="true" />
+
+        <Preference
+            app:key="wled_last"
+            android:selectable="false"
+            app:title="Last playback" />
+    </PreferenceCategory>
+</PreferenceScreen>

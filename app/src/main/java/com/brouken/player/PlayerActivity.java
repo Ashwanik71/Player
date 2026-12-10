@@ -202,6 +202,10 @@ public class PlayerActivity extends Activity {
     boolean apiAccessPartial;
     String apiTitle;
     List<MediaItem.SubtitleConfiguration> apiSubs = new ArrayList<>();
+    /** HTTP headers passed by the calling app (e.g. Nuvio's "headers" extra). */
+    final HashMap<String, String> apiHeaders = new HashMap<>();
+    private com.brouken.player.wled.WledController wledController;
+    private volatile boolean wledPlaying;
     boolean intentReturnResult;
     boolean playbackFinished;
 
@@ -279,6 +283,7 @@ public class PlayerActivity extends Activity {
                         apiAccessPartial = true;
                     }
                     apiTitle = bundle.getString(API_TITLE);
+                    parseApiHeaders(bundle);
                 }
 
                 mPrefs.updateMedia(this, uri, type);
@@ -322,6 +327,7 @@ public class PlayerActivity extends Activity {
         coordinatorLayout = findViewById(R.id.coordinatorLayout);
         mAudioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         playerView = findViewById(R.id.video_view);
+        wledController = com.brouken.player.wled.WledController.get(this);
         exoPlayPause = findViewById(R.id.exo_play_pause);
         loadingProgressBar = findViewById(R.id.loading);
 
@@ -731,6 +737,8 @@ public class PlayerActivity extends Activity {
         }
         initializePlayer();
         updateButtonRotation();
+        // Ambient LEDs: sample the video surface while this screen is visible.
+        wledController.attach(this, () -> playerView != null ? playerView.getVideoSurfaceView() : null, () -> wledPlaying);
     }
 
     @Override
@@ -751,6 +759,8 @@ public class PlayerActivity extends Activity {
     @Override
     public void onStop() {
         super.onStop();
+        wledPlaying = false;
+        wledController.detach(this);
         alive = false;
         if (Build.VERSION.SDK_INT >= 31) {
             playerView.removeCallbacks(barsHider);
@@ -805,6 +815,8 @@ public class PlayerActivity extends Activity {
                 if (SubtitleUtils.isSubtitle(uri, type)) {
                     handleSubtitles(uri);
                 } else {
+                    apiHeaders.clear();
+                    parseApiHeaders(intent.getExtras());
                     mPrefs.updateMedia(this, uri, type);
                     searchSubtitles();
                 }
@@ -1069,7 +1081,40 @@ public class PlayerActivity extends Activity {
         apiAccessPartial = false;
         apiTitle = null;
         apiSubs.clear();
+        apiHeaders.clear();
         mPrefs.setPersistent(true);
+    }
+
+    /** Accepts "Key: Value" entries (Nuvio) or alternating key/value entries (MX Player style). */
+    void parseApiHeaders(Bundle bundle) {
+        if (bundle == null) return;
+        String[] headers;
+        try {
+            headers = bundle.getStringArray("headers");
+        } catch (Exception e) {
+            return;
+        }
+        if (headers == null || headers.length == 0) return;
+        boolean colonFormat = true;
+        for (String h : headers) {
+            if (h == null || !h.contains(": ")) {
+                colonFormat = false;
+                break;
+            }
+        }
+        if (colonFormat) {
+            for (String h : headers) {
+                int i = h.indexOf(": ");
+                String key = h.substring(0, i).trim();
+                if (!key.isEmpty()) apiHeaders.put(key, h.substring(i + 2).trim());
+            }
+        } else {
+            for (int i = 0; i + 1 < headers.length; i += 2) {
+                if (headers[i] != null && headers[i + 1] != null && !headers[i].trim().isEmpty()) {
+                    apiHeaders.put(headers[i].trim(), headers[i + 1].trim());
+                }
+            }
+        }
     }
 
     @Override
@@ -1234,10 +1279,12 @@ public class PlayerActivity extends Activity {
 
         if (haveMedia && isNetworkUri) {
             if (mPrefs.mediaUri.getScheme().toLowerCase().startsWith("http")) {
-                HashMap<String, String> headers = new HashMap<>();
+                HashMap<String, String> headers = new HashMap<>(apiHeaders);
                 String userInfo = mPrefs.mediaUri.getUserInfo();
                 if (userInfo != null && userInfo.length() > 0 && userInfo.contains(":")) {
                     headers.put("Authorization", "Basic " + Base64.encodeToString(userInfo.getBytes(), Base64.NO_WRAP));
+                }
+                if (!headers.isEmpty()) {
                     DefaultHttpDataSource.Factory defaultHttpDataSourceFactory = new DefaultHttpDataSource.Factory();
                     defaultHttpDataSourceFactory.setDefaultRequestProperties(headers);
                     playerBuilder.setMediaSourceFactory(new DefaultMediaSourceFactory(defaultHttpDataSourceFactory, extractorsFactory));
@@ -1443,6 +1490,7 @@ public class PlayerActivity extends Activity {
         @Override
         public void onIsPlayingChanged(boolean isPlaying) {
             playerView.setKeepScreenOn(isPlaying);
+            wledPlaying = isPlaying;
 
             if (Utils.isPiPSupported(PlayerActivity.this)) {
                 if (isPlaying) {
