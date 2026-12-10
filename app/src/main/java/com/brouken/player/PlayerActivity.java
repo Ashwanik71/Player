@@ -158,6 +158,7 @@ public class PlayerActivity extends Activity {
     private CoordinatorLayout coordinatorLayout;
     private TextView titleView;
     private ImageButton buttonOpen;
+    private ImageButton buttonLed;
     private ImageButton buttonPiP;
     private ImageButton buttonAspectRatio;
     private ImageButton buttonRotation;
@@ -413,6 +414,14 @@ public class PlayerActivity extends Activity {
             }
         }
 
+        // Ambient LEDs (WLED): one press opens the LED settings.
+        buttonLed = new ImageButton(this, null, 0, R.style.ExoStyledControls_Button_Bottom);
+        buttonLed.setId(View.generateViewId());
+        buttonLed.setImageResource(R.drawable.ic_wled_lightbulb_24dp);
+        buttonLed.setContentDescription("LED settings");
+        buttonLed.setOnClickListener(view ->
+                startActivity(new Intent(this, com.brouken.player.wled.WledSettingsActivity.class)));
+
         buttonAspectRatio = new ImageButton(this, null, 0, R.style.ExoStyledControls_Button_Bottom);
         buttonAspectRatio.setId(Integer.MAX_VALUE - 100);
         buttonAspectRatio.setContentDescription(getString(R.string.button_crop));
@@ -624,6 +633,7 @@ public class PlayerActivity extends Activity {
         final LinearLayout controls = horizontalScrollView.findViewById(R.id.controls);
 
         controls.addView(buttonOpen);
+        controls.addView(buttonLed);
         controls.addView(exoSubtitle);
         controls.addView(buttonAspectRatio);
         if (Utils.isPiPSupported(this) && buttonPiP != null) {
