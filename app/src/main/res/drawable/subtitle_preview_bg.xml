@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A dark-to-bright "scene" so readability on light and dark parts of a video can be judged. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:centerColor="#FF5B6E8C"
+        android:endColor="#FFF3D9A4"
+        android:startColor="#FF141E30" />
+</shape>

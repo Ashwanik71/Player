@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <color name="lib_background">#FF0F1113</color>
+    <color name="lib_surface">#FF181B1F</color>
+    <color name="lib_surface_high">#FF22262B</color>
+    <color name="lib_accent">#FF3DB2FF</color>
+    <color name="lib_accent_dark">#FF00243A</color>
+    <color name="lib_text">#FFF1F3F5</color>
+    <color name="lib_text_dim">#FF9AA3AD</color>
+    <color name="lib_new">#FFFF8A3D</color>
+
+    <!-- Library, subtitle style and other non-player screens: dark Material 3. -->
+    <style name="Theme.Library" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/lib_accent</item>
+        <item name="colorOnPrimary">@color/lib_accent_dark</item>
+        <item name="colorPrimaryContainer">#FF0B4F7A</item>
+        <item name="colorOnPrimaryContainer">#FFD6EEFF</item>
+        <item name="colorSecondary">@color/lib_accent</item>
+        <item name="colorSecondaryContainer">#FF233645</item>
+        <item name="colorOnSecondaryContainer">#FFD6EEFF</item>
+        <item name="colorSurface">@color/lib_surface</item>
+        <item name="colorSurfaceContainer">@color/lib_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/lib_surface_high</item>
+        <item name="colorOnSurface">@color/lib_text</item>
+        <item name="colorOnSurfaceVariant">@color/lib_text_dim</item>
+        <item name="android:colorBackground">@color/lib_background</item>
+        <item name="android:windowBackground">@color/lib_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="LibSectionLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">18dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/lib_text_dim</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <style name="LibValueLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">18dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/lib_accent</item>
+    </style>
+</resources>

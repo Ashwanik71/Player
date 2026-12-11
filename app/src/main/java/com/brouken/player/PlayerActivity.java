@@ -45,7 +45,9 @@ import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Gravity;
 import android.view.Window;
+import android.view.WindowManager;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.accessibility.CaptioningManager;
@@ -645,8 +647,8 @@ public class PlayerActivity extends Activity {
         });
 
         exoSubtitle.setOnLongClickListener(v -> {
-            enableRotation();
-            safelyStartActivityForResult(new Intent(Settings.ACTION_CAPTIONING_SETTINGS), REQUEST_SYSTEM_CAPTIONS);
+            // Hold the subtitle button: font, size, colours, border, background and position.
+            showSubtitleStylePanel();
             return true;
         });
 
@@ -2078,26 +2080,50 @@ public class PlayerActivity extends Activity {
         final CaptioningManager captioningManager = (CaptioningManager) getSystemService(Context.CAPTIONING_SERVICE);
         final SubtitleView subtitleView = playerView.getSubtitleView();
         final boolean isTablet = Utils.isTablet(context);
-        subtitlesScale = SubtitleUtils.normalizeFontScale(captioningManager.getFontScale(), isTvBox || isTablet);
+        // The app's own subtitle style (font, size, colours, border, background, position).
+        final com.brouken.player.style.SubtitleStyle style = com.brouken.player.style.SubtitleStyle.load(context);
+        mPrefs.subtitleStyleBold = style.bold;
+        mPrefs.subtitleStyleEmbedded = style.embedded;
+        subtitlesScale = SubtitleUtils.normalizeFontScale(captioningManager.getFontScale(), isTvBox || isTablet)
+                * style.sizeMultiplier();
         if (subtitleView != null) {
-            final CaptioningManager.CaptionStyle userStyle = captioningManager.getUserStyle();
-            final CaptionStyleCompat userStyleCompat = CaptionStyleCompat.createFromCaptionStyle(userStyle);
-            final CaptionStyleCompat captionStyle = new CaptionStyleCompat(
-                    userStyle.hasForegroundColor() ? userStyleCompat.foregroundColor : Color.WHITE,
-                    userStyle.hasBackgroundColor() ? userStyleCompat.backgroundColor : Color.TRANSPARENT,
-                    userStyle.hasWindowColor() ? userStyleCompat.windowColor : Color.TRANSPARENT,
-                    userStyle.hasEdgeType() ? userStyleCompat.edgeType : CaptionStyleCompat.EDGE_TYPE_OUTLINE,
-                    userStyle.hasEdgeColor() ? userStyleCompat.edgeColor : Color.BLACK,
-                    Typeface.create(userStyleCompat.typeface != null ? userStyleCompat.typeface : Typeface.DEFAULT,
-                            mPrefs.subtitleStyleBold ? Typeface.BOLD : Typeface.NORMAL));
+            final CaptionStyleCompat captionStyle = style.toCaptionStyle();
             subtitleView.setStyle(captionStyle);
-            subtitleView.setApplyEmbeddedStyles(mPrefs.subtitleStyleEmbedded);
-            subtitleView.setBottomPaddingFraction(SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION * 2f / 3f);
+            subtitleView.setApplyEmbeddedStyles(style.embedded);
+            subtitleView.setBottomPaddingFraction(style.bottomFraction());
             if (aiSubtitles != null) {
-                aiSubtitles.applyStyle(captionStyle, SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION * 2f / 3f);
+                aiSubtitles.applyStyle(captionStyle, style.bottomFraction());
             }
         }
         setSubtitleTextSize();
+    }
+
+    /** Subtitle formatting panel over the playing video; changes show on the subtitles right away. */
+    void showSubtitleStylePanel() {
+        final android.content.Context themed = new android.view.ContextThemeWrapper(this, R.style.Theme_Library);
+        final android.app.Dialog dialog = new android.app.Dialog(themed);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(com.brouken.player.style.SubtitleStylePanel.create(themed, s -> updateSubtitleStyle(this)));
+        final Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xF2141619));
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            final DisplayMetrics metrics = getResources().getDisplayMetrics();
+            final WindowManager.LayoutParams lp = window.getAttributes();
+            if (metrics.widthPixels > metrics.heightPixels) {
+                // Landscape: a side panel, so the subtitles at the bottom stay visible.
+                lp.gravity = Gravity.END;
+                lp.width = Math.min(Math.round(400 * metrics.density), metrics.widthPixels / 2);
+                lp.height = WindowManager.LayoutParams.MATCH_PARENT;
+            } else {
+                lp.gravity = Gravity.BOTTOM;
+                lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+                lp.height = Math.round(metrics.heightPixels * 0.55f);
+            }
+            window.setAttributes(lp);
+        }
+        dialog.setOnDismissListener(d -> updateSubtitleStyle(this));
+        dialog.show();
     }
 
     void searchSubtitles() {

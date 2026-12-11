@@ -48,24 +48,10 @@
 
     <PreferenceCategory app:title="@string/pref_subtitle_header">
 
-        <SwitchPreferenceCompat
-            app:key="subtitleStyleEmbedded"
-            app:defaultValue="true"
-            android:summaryOn="@string/pref_subtitle_style_embedded_on"
-            android:summaryOff="@string/pref_subtitle_style_embedded_off"
-            app:title="@string/pref_subtitle_style_embedded" />
-
-        <SwitchPreferenceCompat
-            app:key="subtitleStyleBold"
-            app:defaultValue="false"
-            android:summaryOn="@string/pref_subtitle_style_bold_on"
-            android:summaryOff="@string/pref_subtitle_style_bold_off"
-            app:title="@string/pref_subtitle_style_bold" />
-
         <Preference
-            app:title="@string/pref_captioning_preferences">
-            <intent android:action="android.settings.CAPTIONING_SETTINGS" />
-        </Preference>
+            app:key="subtitleStyleScreen"
+            app:title="Subtitle style"
+            app:summary="Font, size, colour, border, background and position. Tip: hold the subtitle button while watching to change it live." />
 
     </PreferenceCategory>
 

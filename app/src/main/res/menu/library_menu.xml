@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/lib_search"
+        android:icon="@drawable/ic_lib_search_24"
+        android:title="Search"
+        app:actionViewClass="androidx.appcompat.widget.SearchView"
+        app:showAsAction="always|collapseActionView" />
+
+    <item
+        android:id="@+id/lib_sort"
+        android:icon="@drawable/ic_lib_sort_24"
+        android:title="Sort"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/lib_view"
+        android:icon="@drawable/ic_lib_grid_24"
+        android:title="Grid view"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/lib_refresh"
+        android:title="Refresh"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/lib_open_url"
+        android:title="Open network stream"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/lib_open_file"
+        android:title="Open file…"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/lib_subtitle_style"
+        android:title="Subtitle style"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/lib_ai"
+        android:title="AI English subtitles"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/lib_led"
+        android:title="Ambient LEDs"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/lib_settings"
+        android:title="Player settings"
+        app:showAsAction="never" />
+</menu>

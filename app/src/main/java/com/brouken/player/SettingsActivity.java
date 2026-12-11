@@ -101,6 +101,12 @@ public class SettingsActivity extends AppCompatActivity {
                     com.brouken.player.ai.AiSettingsActivity.class));
             getPreferenceScreen().addPreference(aiSettings);
 
+            Preference subtitleStyle = findPreference("subtitleStyleScreen");
+            if (subtitleStyle != null) {
+                subtitleStyle.setIntent(new android.content.Intent(requireContext(),
+                        com.brouken.player.style.SubtitleStyleActivity.class));
+            }
+
             Preference preferenceAutoPiP = findPreference("autoPiP");
             if (preferenceAutoPiP != null) {
                 preferenceAutoPiP.setEnabled(Utils.isPiPSupported(this.getContext()));

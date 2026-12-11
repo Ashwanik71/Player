@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thumbnail with duration, NEW tag, watched tick and resume progress. Included by both video layouts. -->
+<com.brouken.player.library.Aspect169FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/video_thumb_box"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/lib_thumb_placeholder">
+
+    <ImageView
+        android:id="@+id/video_thumb"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <TextView
+        android:id="@+id/video_duration"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="5dp"
+        android:background="@drawable/lib_duration_chip"
+        android:paddingStart="5dp"
+        android:paddingTop="1dp"
+        android:paddingEnd="5dp"
+        android:paddingBottom="1dp"
+        android:textColor="#FFFFFFFF"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/video_new"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="5dp"
+        android:background="@drawable/lib_new_badge"
+        android:paddingStart="5dp"
+        android:paddingTop="1dp"
+        android:paddingEnd="5dp"
+        android:paddingBottom="1dp"
+        android:text="NEW"
+        android:textColor="#FF1A0D00"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/video_watched"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="5dp"
+        android:background="@drawable/lib_duration_chip"
+        android:contentDescription="Watched"
+        android:padding="2dp"
+        android:src="@drawable/ic_lib_check_24"
+        android:tint="@color/lib_accent"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/video_progress"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_gravity="bottom"
+        android:background="#66000000"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/video_progress_fill"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:background="@color/lib_accent" />
+
+        <View
+            android:id="@+id/video_progress_rest"
+            android:layout_width="0dp"
+            android:layout_height="match_parent" />
+    </LinearLayout>
+</com.brouken.player.library.Aspect169FrameLayout>
