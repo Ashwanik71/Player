@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.WindowManager;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
@@ -83,6 +84,28 @@ public class AiSettingsActivity extends AppCompatActivity {
                     return true;
                 });
             }
+
+            Preference saved = findPreference("ai_saved");
+            if (saved != null) {
+                saved.setOnPreferenceClickListener(preference -> {
+                    long[] stats = AiSrtStore.stats(requireContext());
+                    if (stats[0] == 0 && stats[1] == 0) return true;
+                    new AlertDialog.Builder(requireContext())
+                            .setTitle("Delete saved AI subtitles?")
+                            .setMessage("Videos will be translated again the next time you play them.")
+                            .setPositiveButton("Delete", (dialog, which) -> {
+                                final android.content.Context app = requireContext().getApplicationContext();
+                                final android.view.View list = getListView();
+                                AiSrtStore.IO.execute(() -> {
+                                    AiSrtStore.deleteAll(app);
+                                    if (list != null) list.post(this::refresh);
+                                });
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                    return true;
+                });
+            }
         }
 
         private AiModel currentModel() {
@@ -138,6 +161,14 @@ public class AiSettingsActivity extends AppCompatActivity {
                         download.setSummary("One-time download, best on Wi-Fi. Needed before AI subtitles can run.");
                         break;
                 }
+            }
+            Preference saved = findPreference("ai_saved");
+            if (saved != null) {
+                long[] stats = AiSrtStore.stats(requireContext());
+                saved.setSummary(stats[0] == 0
+                        ? "None yet. Translated videos are kept here as .srt files."
+                        : String.format(Locale.US, "%d video%s, %.1f MB. Tap to delete all.",
+                        stats[0], stats[0] == 1 ? "" : "s", stats[1] / 1_000_000f));
             }
             Preference deleteOthers = findPreference("ai_delete_others");
             if (deleteOthers != null) {

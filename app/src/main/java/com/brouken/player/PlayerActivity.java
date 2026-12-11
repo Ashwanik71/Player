@@ -493,6 +493,7 @@ public class PlayerActivity extends Activity {
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         titleView.setTextDirection(View.TEXT_DIRECTION_LOCALE);
         centerView.addView(titleView);
+        aiSubtitles.setTopAnchor(titleView);
 
         titleView.setOnLongClickListener(view -> {
             // Prevent FileUriExposedException
@@ -1264,6 +1265,19 @@ public class PlayerActivity extends Activity {
         mPrefs.updateSubtitle(uri);
     }
 
+    /** Opens the current video the same way the player does (headers, sign-in), for the AI subtitle reader. */
+    private androidx.media3.datasource.DataSource.Factory buildAiDataSourceFactory() {
+        HashMap<String, String> headers = new HashMap<>(apiHeaders);
+        String userInfo = mPrefs.mediaUri != null ? mPrefs.mediaUri.getUserInfo() : null;
+        if (userInfo != null && userInfo.length() > 0 && userInfo.contains(":")) {
+            headers.put("Authorization", "Basic " + Base64.encodeToString(userInfo.getBytes(), Base64.NO_WRAP));
+        }
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setAllowCrossProtocolRedirects(true);
+        if (!headers.isEmpty()) http.setDefaultRequestProperties(headers);
+        return new androidx.media3.datasource.DefaultDataSource.Factory(this, http);
+    }
+
     public void initializePlayer() {
         boolean isNetworkUri = Utils.isSupportedNetworkUri(mPrefs.mediaUri);
         haveMedia = mPrefs.mediaUri != null;
@@ -1314,9 +1328,10 @@ public class PlayerActivity extends Activity {
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS)
                 .setTsExtractorTimestampSearchBytes(1500 * TsExtractor.TS_PACKET_SIZE);
         MediaCodecUtil.setMapDV7ToHevc(mPrefs.mapDV7ToHevc);
-        // AI subtitles: copy audio as it downloads (ahead) and as it plays (live fallback).
+        // AI subtitles: the whole video is translated in the background from a separate
+        // connection; the audio tap is only a fallback for streams that can't be read that way.
         aiSubtitles.beginSession();
-        final ExtractorsFactory playerExtractorsFactory = aiSubtitles.wrapExtractorsFactory(extractorsFactory);
+        final ExtractorsFactory playerExtractorsFactory = extractorsFactory;
         final com.brouken.player.ai.AiSubtitles aiTap = aiSubtitles;
         DefaultRenderersFactory baseRenderersFactory = new DefaultRenderersFactory(this) {
             @Override
@@ -1408,6 +1423,7 @@ public class PlayerActivity extends Activity {
             } else {
                 title = Utils.getFileName(PlayerActivity.this, mPrefs.mediaUri);
             }
+            aiSubtitles.setMedia(mPrefs.mediaUri, mPrefs.mediaType, buildAiDataSourceFactory(), title);
             if (title != null) {
                 final MediaMetadata mediaMetadata = new MediaMetadata.Builder()
                         .setTitle(title)

@@ -24,13 +24,24 @@
             app:title="Download AI model" />
 
         <SwitchPreferenceCompat
+            app:key="ai_background"
+            app:defaultValue="true"
+            app:title="Translate whole video in background"
+            app:summaryOn="On: the whole video is translated ahead and saved as an .srt file, so skipping around shows subtitles right away. Streams are downloaded a second time while this runs."
+            app:summaryOff="Off: live only. Lines appear just after they are spoken and are not saved." />
+
+        <SwitchPreferenceCompat
             app:key="ai_show_status"
             app:defaultValue="true"
             app:title="Show status messages"
-            app:summary="Short notes in the corner, such as the detected language" />
+            app:summary="Short notes in the corner: detected language, and how much is translated when the controls are showing" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Storage">
+
+        <Preference
+            app:key="ai_saved"
+            app:title="Saved AI subtitles" />
 
         <Preference
             app:key="ai_delete_others"
@@ -42,6 +53,6 @@
 
         <Preference
             android:selectable="false"
-            app:summary="Whisper AI runs on this phone, with no internet needed after the download. It detects the spoken language and writes English. The player reads the audio ahead of what you are watching, so lines usually appear on time; the first ones take a few seconds after you start or skip. Turn off the video's own subtitles to avoid two layers. Songs and noisy scenes can produce wrong lines." />
+            app:summary="Whisper AI runs on this phone, with no internet needed after the download. It detects the spoken language and writes English. With background translation on, the player reads the video file a second time on its own, starting where you are watching and running well ahead of you, then fills in the rest. The result is saved, so the next time you open the same video the subtitles are there instantly. Closing the player pauses the work; it continues next time. If the player is short of buffered video, the translation waits so playback is never starved. Turn off the video's own subtitles to avoid two layers. Songs and noisy scenes can produce wrong lines." />
     </PreferenceCategory>
 </PreferenceScreen>
