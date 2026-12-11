@@ -34,3 +34,6 @@
 -keepclassmembers class androidx.media3.ui.PlayerControlView {
     private androidx.media3.ui.TrackNameProvider trackNameProvider;
 }
+
+# sherpa-onnx (AI subtitles): its Kotlin config classes are read from native code by field name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }

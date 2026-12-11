@@ -8,3 +8,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Downloaded by the build workflow (AI subtitles)
+app/libs/lib-sherpa-onnx-*.aar
+app/src/main/assets/silero_vad.onnx

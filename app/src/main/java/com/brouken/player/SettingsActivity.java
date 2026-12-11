@@ -92,6 +92,15 @@ public class SettingsActivity extends AppCompatActivity {
                     com.brouken.player.wled.WledSettingsActivity.class));
             getPreferenceScreen().addPreference(wledSettings);
 
+            // AI English subtitles settings.
+            Preference aiSettings = new Preference(requireContext());
+            aiSettings.setTitle("AI English subtitles");
+            aiSettings.setSummary("Translate speech in any language to English subtitles on this phone");
+            aiSettings.setOrder(-1);
+            aiSettings.setIntent(new android.content.Intent(requireContext(),
+                    com.brouken.player.ai.AiSettingsActivity.class));
+            getPreferenceScreen().addPreference(aiSettings);
+
             Preference preferenceAutoPiP = findPreference("autoPiP");
             if (preferenceAutoPiP != null) {
                 preferenceAutoPiP.setEnabled(Utils.isPiPSupported(this.getContext()));

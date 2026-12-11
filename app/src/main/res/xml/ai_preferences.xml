@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:title="AI English subtitles">
+
+        <SwitchPreferenceCompat
+            app:key="ai_enabled"
+            app:defaultValue="false"
+            app:title="AI English subtitles"
+            app:summaryOn="On: speech in any language is translated to English subtitles on this phone"
+            app:summaryOff="Off" />
+
+        <ListPreference
+            app:key="ai_model"
+            app:defaultValue="BALANCED"
+            app:entries="@array/ai_model_entries"
+            app:entryValues="@array/ai_model_values"
+            app:title="AI model"
+            app:useSimpleSummaryProvider="true" />
+
+        <Preference
+            app:key="ai_download"
+            app:title="Download AI model" />
+
+        <SwitchPreferenceCompat
+            app:key="ai_show_status"
+            app:defaultValue="true"
+            app:title="Show status messages"
+            app:summary="Short notes in the corner, such as the detected language" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Storage">
+
+        <Preference
+            app:key="ai_delete_others"
+            app:title="Delete other AI models"
+            app:summary="Frees space used by models you are not using" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="How it works">
+
+        <Preference
+            android:selectable="false"
+            app:summary="Whisper AI runs on this phone, with no internet needed after the download. It detects the spoken language and writes English. The player reads the audio ahead of what you are watching, so lines usually appear on time; the first ones take a few seconds after you start or skip. Turn off the video's own subtitles to avoid two layers. Songs and noisy scenes can produce wrong lines." />
+    </PreferenceCategory>
+</PreferenceScreen>

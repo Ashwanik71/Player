@@ -697,6 +697,11 @@
             android:configChanges="orientation"
             android:theme="@style/Transparent" />
         <activity
+            android:name=".ai.AiSettingsActivity"
+            android:exported="false"
+            android:label="AI English subtitles"
+            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar" />
+        <activity
             android:name=".wled.WledSettingsActivity"
             android:exported="true"
             android:label="LED Settings"

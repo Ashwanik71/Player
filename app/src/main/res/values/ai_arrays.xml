@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="ai_model_entries">
+        <item>Fast: Whisper base, 160 MB (quickest, rougher translation)</item>
+        <item>Balanced: Whisper small, 375 MB (recommended)</item>
+        <item>Best: Whisper medium, 945 MB (most accurate, slower, phone gets warmer)</item>
+    </string-array>
+    <string-array name="ai_model_values">
+        <item>FAST</item>
+        <item>BALANCED</item>
+        <item>BEST</item>
+    </string-array>
+</resources>

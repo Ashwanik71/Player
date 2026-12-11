@@ -77,6 +77,10 @@ import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.common.audio.AudioProcessor;
+import androidx.media3.exoplayer.audio.AudioSink;
+import androidx.media3.exoplayer.audio.DefaultAudioSink;
+import androidx.media3.extractor.ExtractorsFactory;
 import androidx.media3.exoplayer.ExoPlaybackException;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.RenderersFactory;
@@ -159,6 +163,8 @@ public class PlayerActivity extends Activity {
     private TextView titleView;
     private ImageButton buttonOpen;
     private ImageButton buttonLed;
+    private ImageButton buttonAi;
+    private com.brouken.player.ai.AiSubtitles aiSubtitles;
     private ImageButton buttonPiP;
     private ImageButton buttonAspectRatio;
     private ImageButton buttonRotation;
@@ -329,6 +335,7 @@ public class PlayerActivity extends Activity {
         mAudioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         playerView = findViewById(R.id.video_view);
         wledController = com.brouken.player.wled.WledController.get(this);
+        aiSubtitles = new com.brouken.player.ai.AiSubtitles(this, playerView);
         exoPlayPause = findViewById(R.id.exo_play_pause);
         loadingProgressBar = findViewById(R.id.loading);
 
@@ -421,6 +428,21 @@ public class PlayerActivity extends Activity {
         buttonLed.setContentDescription("LED settings");
         buttonLed.setOnClickListener(view ->
                 startActivity(new Intent(this, com.brouken.player.wled.WledSettingsActivity.class)));
+
+        // AI English subtitles: tap to turn on/off, hold for AI settings.
+        buttonAi = new ImageButton(this, null, 0, R.style.ExoStyledControls_Button_Bottom);
+        buttonAi.setId(View.generateViewId());
+        buttonAi.setImageResource(R.drawable.ic_ai_translate_24dp);
+        buttonAi.setContentDescription("AI English subtitles");
+        buttonAi.setAlpha(aiSubtitles.isEnabled() ? 1f : 0.5f);
+        buttonAi.setOnClickListener(view -> {
+            boolean on = aiSubtitles.toggle();
+            buttonAi.setAlpha(on ? 1f : 0.5f);
+        });
+        buttonAi.setOnLongClickListener(view -> {
+            aiSubtitles.openSettings();
+            return true;
+        });
 
         buttonAspectRatio = new ImageButton(this, null, 0, R.style.ExoStyledControls_Button_Bottom);
         buttonAspectRatio.setId(Integer.MAX_VALUE - 100);
@@ -634,6 +656,7 @@ public class PlayerActivity extends Activity {
 
         controls.addView(buttonOpen);
         controls.addView(buttonLed);
+        controls.addView(buttonAi);
         controls.addView(exoSubtitle);
         controls.addView(buttonAspectRatio);
         if (Utils.isPiPSupported(this) && buttonPiP != null) {
@@ -755,6 +778,10 @@ public class PlayerActivity extends Activity {
     public void onResume() {
         super.onResume();
         restorePlayStateAllowed = true;
+        if (aiSubtitles != null) {
+            aiSubtitles.refreshSettings();
+            if (buttonAi != null) buttonAi.setAlpha(aiSubtitles.isEnabled() ? 1f : 0.5f);
+        }
         if (isTvBox && Build.VERSION.SDK_INT >= 31) {
             updateSubtitleStyle(this);
         }
@@ -764,6 +791,12 @@ public class PlayerActivity extends Activity {
     protected void onPause() {
         super.onPause();
         savePlayer();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (aiSubtitles != null) aiSubtitles.release();
+        super.onDestroy();
     }
 
     @Override
@@ -1236,6 +1269,7 @@ public class PlayerActivity extends Activity {
         haveMedia = mPrefs.mediaUri != null;
 
         if (player != null) {
+            aiSubtitles.detachPlayer();
             player.removeListener(playerListener);
             player.clearMediaItems();
             player.release();
@@ -1280,12 +1314,26 @@ public class PlayerActivity extends Activity {
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS)
                 .setTsExtractorTimestampSearchBytes(1500 * TsExtractor.TS_PACKET_SIZE);
         MediaCodecUtil.setMapDV7ToHevc(mPrefs.mapDV7ToHevc);
-        @SuppressLint("WrongConstant") RenderersFactory renderersFactory = new DefaultRenderersFactory(this)
+        // AI subtitles: copy audio as it downloads (ahead) and as it plays (live fallback).
+        aiSubtitles.beginSession();
+        final ExtractorsFactory playerExtractorsFactory = aiSubtitles.wrapExtractorsFactory(extractorsFactory);
+        final com.brouken.player.ai.AiSubtitles aiTap = aiSubtitles;
+        DefaultRenderersFactory baseRenderersFactory = new DefaultRenderersFactory(this) {
+            @Override
+            protected AudioSink buildAudioSink(Context context, boolean enableFloatOutput, boolean enableAudioOutputPlaybackParams) {
+                return new DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                        .setAudioProcessors(new AudioProcessor[]{aiTap.createAudioTap()})
+                        .build();
+            }
+        };
+        @SuppressLint("WrongConstant") RenderersFactory renderersFactory = baseRenderersFactory
                 .setExtensionRendererMode(mPrefs.decoderPriority);
 
         ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(this, renderersFactory)
                 .setTrackSelector(trackSelector)
-                .setMediaSourceFactory(new DefaultMediaSourceFactory(this, extractorsFactory));
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(this, playerExtractorsFactory));
 
         if (haveMedia && isNetworkUri) {
             if (mPrefs.mediaUri.getScheme().toLowerCase().startsWith("http")) {
@@ -1297,12 +1345,13 @@ public class PlayerActivity extends Activity {
                 if (!headers.isEmpty()) {
                     DefaultHttpDataSource.Factory defaultHttpDataSourceFactory = new DefaultHttpDataSource.Factory();
                     defaultHttpDataSourceFactory.setDefaultRequestProperties(headers);
-                    playerBuilder.setMediaSourceFactory(new DefaultMediaSourceFactory(defaultHttpDataSourceFactory, extractorsFactory));
+                    playerBuilder.setMediaSourceFactory(new DefaultMediaSourceFactory(defaultHttpDataSourceFactory, playerExtractorsFactory));
                 }
             }
         }
 
         player = playerBuilder.build();
+        aiSubtitles.attachPlayer(player);
 
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
@@ -1474,6 +1523,7 @@ public class PlayerActivity extends Activity {
             if (player.isPlaying() && restorePlayStateAllowed) {
                 restorePlayState = true;
             }
+            aiSubtitles.detachPlayer();
             player.removeListener(playerListener);
             player.clearMediaItems();
             player.release();
@@ -1870,6 +1920,7 @@ public class PlayerActivity extends Activity {
             }
 
             subtitleView.setFractionalTextSize(size);
+            if (aiSubtitles != null) aiSubtitles.setTextSize(size);
         }
     }
 
@@ -2026,6 +2077,9 @@ public class PlayerActivity extends Activity {
             subtitleView.setStyle(captionStyle);
             subtitleView.setApplyEmbeddedStyles(mPrefs.subtitleStyleEmbedded);
             subtitleView.setBottomPaddingFraction(SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION * 2f / 3f);
+            if (aiSubtitles != null) {
+                aiSubtitles.applyStyle(captionStyle, SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION * 2f / 3f);
+            }
         }
         setSubtitleTextSize();
     }

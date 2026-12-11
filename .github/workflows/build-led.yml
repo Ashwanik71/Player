@@ -34,6 +34,19 @@ jobs:
           java-version: "21"
           cache: gradle
 
+      - name: Fetch AI subtitle runtime (sherpa-onnx + voice detector)
+        run: |
+          set -e
+          # sherpa-onnx (Apache-2.0): on-device Whisper + voice activity detection
+          curl -fsSL --retry 3 -o app/libs/lib-sherpa-onnx-1.13.8.aar \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar
+          echo "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96  app/libs/lib-sherpa-onnx-1.13.8.aar" | sha256sum -c -
+          # Silero VAD (MIT): finds speech so only dialogue goes to Whisper
+          mkdir -p app/src/main/assets
+          curl -fsSL --retry 3 -o app/src/main/assets/silero_vad.onnx \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+          echo "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6  app/src/main/assets/silero_vad.onnx" | sha256sum -c -
+
       - name: Prepare signing key
         env:
           KEYSTORE_B64: ${{ secrets.NUVIO_LED_KEYSTORE_B64 }}

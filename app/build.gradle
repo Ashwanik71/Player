@@ -80,6 +80,14 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    packaging {
+        jniLibs {
+            // AI subtitles (sherpa-onnx): only the JNI API is used, and phones/TVs are ARM.
+            excludes.addAll(['lib/*/libsherpa-onnx-c-api.so', 'lib/*/libsherpa-onnx-cxx-api.so',
+                         'lib/x86/libsherpa-onnx-jni.so', 'lib/x86/libonnxruntime.so',
+                         'lib/x86_64/libsherpa-onnx-jni.so', 'lib/x86_64/libonnxruntime.so'])
+        }
+    }
     lint {
         disable 'MissingTranslation'
         disable 'UnsafeOptInUsageError'
