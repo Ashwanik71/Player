@@ -17,8 +17,9 @@ import java.nio.ByteBuffer;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Takes a tiny snapshot (160x90) of the player's own video surface several times a second
- * and feeds it to {@link WledAmbientEngine}.
+ * Takes a tiny snapshot (160x90 by default) of the player's own video surface up to 60 times a
+ * second and feeds it to {@link WledAmbientEngine}; a separate {@link WledOutputLoop} sends the
+ * smoothed colors at a steady rate.
  *
  * This replaces full-screen recording (MediaProjection): the GPU only scales the current
  * video frame down into a 57 KB bitmap, and the color math runs over 14,400 pixels.
@@ -34,8 +35,6 @@ public final class WledFrameSampler {
     /** Must be safe to call from a background thread (do not call ExoPlayer here). */
     public interface PlayingProvider { boolean isPlaying(); }
 
-    static final int SAMPLE_WIDTH = 160;
-    static final int SAMPLE_HEIGHT = 90;
     private static final String TAG = "WledFrameSampler";
     private static final long COPY_TIMEOUT_MS = 1000L;
     /** While paused, keep refreshing so WLED stays on the paused picture (its realtime timeout is ~2.5 s). */
@@ -49,11 +48,15 @@ public final class WledFrameSampler {
     private final ViewProvider viewProvider;
     private final PlayingProvider playingProvider;
 
-    private final HandlerThread thread = new HandlerThread("JustPlayerWledLeds", Process.THREAD_PRIORITY_DEFAULT);
+    private final HandlerThread thread = new HandlerThread("JustPlayerWledLeds", Process.THREAD_PRIORITY_DISPLAY);
     private Handler handler;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final Bitmap bitmap = Bitmap.createBitmap(SAMPLE_WIDTH, SAMPLE_HEIGHT, Bitmap.Config.ARGB_8888);
-    private final ByteBuffer pixels = ByteBuffer.allocateDirect(SAMPLE_WIDTH * SAMPLE_HEIGHT * 4);
+    private final WledOutputLoop output;
+    // Snapshot buffers; replaced (on the snapshot thread, between copies) when the resolution setting changes.
+    private Bitmap bitmap;
+    private ByteBuffer pixels;
+    private int sampleWidth, sampleHeight;
+    private volatile float averageSnapshotMs;
 
     private volatile boolean running;
 
@@ -78,18 +81,28 @@ public final class WledFrameSampler {
         this.settingsProvider = settingsProvider;
         this.viewProvider = viewProvider;
         this.playingProvider = playingProvider;
+        this.output = new WledOutputLoop(engine, settingsProvider);
     }
+
+    /** Average time the GPU takes to hand over a snapshot, in ms (recent frames). */
+    float averageSnapshotMs() { return averageSnapshotMs; }
+
+    long snapshotFailures() { return snapshotFailures.get(); }
+
+    WledAmbientEngine engine() { return engine; }
 
     void start() {
         thread.start();
         handler = new Handler(thread.getLooper());
         running = true;
         handler.post(tick);
+        output.start();
     }
 
     /** Stops sampling and returns this session's numbers. Safe from any thread. */
     WledSessionStats stop() {
         running = false;
+        output.stop();
         if (handler != null) handler.removeCallbacksAndMessages(null);
         thread.quitSafely();
         long frames = framesProcessed.get();
@@ -104,6 +117,7 @@ public final class WledFrameSampler {
     private void runTick() {
         if (!running) return;
         tickStartedAt = SystemClock.uptimeMillis();
+        ensureBuffers(settingsProvider.get().resolution);
         View view = viewProvider.get();
         if (view instanceof SurfaceView) {
             copyFromSurface((SurfaceView) view);
@@ -112,6 +126,14 @@ public final class WledFrameSampler {
         } else {
             onSnapshot(false, -100);
         }
+    }
+
+    private void ensureBuffers(WledSettings.Resolution r) {
+        if (bitmap != null && sampleWidth == r.width && sampleHeight == r.height) return;
+        sampleWidth = r.width;
+        sampleHeight = r.height;
+        bitmap = Bitmap.createBitmap(sampleWidth, sampleHeight, Bitmap.Config.ARGB_8888);
+        pixels = ByteBuffer.allocateDirect(sampleWidth * sampleHeight * 4);
     }
 
     private void copyFromSurface(SurfaceView view) {
@@ -147,6 +169,7 @@ public final class WledFrameSampler {
     }
 
     private void copyFromTexture(final TextureView view) {
+        final Bitmap target = bitmap;
         final int generation = ++copyGeneration;
         pendingCopy = generation;
         copyStartedAt = SystemClock.uptimeMillis();
@@ -154,7 +177,7 @@ public final class WledFrameSampler {
             boolean ok = false;
             try {
                 if (running && view.isAvailable()) {
-                    view.getBitmap(bitmap);
+                    view.getBitmap(target);
                     ok = true;
                 }
             } catch (Exception ignored) {
@@ -178,11 +201,12 @@ public final class WledFrameSampler {
         long now = SystemClock.uptimeMillis();
         if (success) {
             long snapshotMs = now - copyStartedAt;
+            averageSnapshotMs = averageSnapshotMs == 0f ? snapshotMs : averageSnapshotMs * 0.9f + snapshotMs * 0.1f;
             try {
                 pixels.rewind();
                 bitmap.copyPixelsToBuffer(pixels);
                 pixels.rewind();
-                engine.processFrame(s, pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, SAMPLE_WIDTH * 4, 4);
+                engine.captureFrame(s, pixels, sampleWidth, sampleHeight, sampleWidth * 4, 4);
                 framesProcessed.incrementAndGet();
                 snapshotMsTotal.addAndGet(snapshotMs);
                 processMsTotal.addAndGet(SystemClock.uptimeMillis() - now);
@@ -209,7 +233,7 @@ public final class WledFrameSampler {
         } else if (!playingProvider.isPlaying()) {
             interval = PAUSED_INTERVAL_MS;
         } else {
-            interval = 1000L / s.safeFps();
+            interval = 1000L / Math.max(10, s.captureFps);
         }
         long elapsed = SystemClock.uptimeMillis() - tickStartedAt;
         h.postDelayed(tick, Math.max(1L, interval - elapsed));

@@ -423,13 +423,16 @@ public class PlayerActivity extends Activity {
             }
         }
 
-        // Ambient LEDs (WLED): one press opens the LED settings.
+        // Ambient LEDs (WLED): press for the live LED panel over the video, hold for all LED settings.
         buttonLed = new ImageButton(this, null, 0, R.style.ExoStyledControls_Button_Bottom);
         buttonLed.setId(View.generateViewId());
         buttonLed.setImageResource(R.drawable.ic_wled_lightbulb_24dp);
-        buttonLed.setContentDescription("LED settings");
-        buttonLed.setOnClickListener(view ->
-                startActivity(new Intent(this, com.brouken.player.wled.WledSettingsActivity.class)));
+        buttonLed.setContentDescription("Ambient LEDs");
+        buttonLed.setOnClickListener(view -> showLedPanel());
+        buttonLed.setOnLongClickListener(view -> {
+            startActivity(new Intent(this, com.brouken.player.wled.WledSettingsActivity.class));
+            return true;
+        });
 
         // AI English subtitles: tap to turn on/off, hold for AI settings.
         buttonAi = new ImageButton(this, null, 0, R.style.ExoStyledControls_Button_Bottom);
@@ -2096,6 +2099,26 @@ public class PlayerActivity extends Activity {
             }
         }
         setSubtitleTextSize();
+    }
+
+    /** Live LED controls over the playing video (aspect ratio, smoothing, colors); applies instantly. */
+    void showLedPanel() {
+        com.brouken.player.wled.WledQuickPanel.show(this, new com.brouken.player.wled.WledQuickPanel.Host() {
+            @Override
+            public View videoView() {
+                return playerView != null ? playerView.getVideoSurfaceView() : null;
+            }
+
+            @Override
+            public android.widget.FrameLayout overlayFrame() {
+                return playerView != null ? playerView.getOverlayFrameLayout() : null;
+            }
+
+            @Override
+            public void openFullSettings() {
+                startActivity(new Intent(PlayerActivity.this, com.brouken.player.wled.WledSettingsActivity.class));
+            }
+        });
     }
 
     /** Subtitle formatting panel over the playing video; changes show on the subtitles right away. */

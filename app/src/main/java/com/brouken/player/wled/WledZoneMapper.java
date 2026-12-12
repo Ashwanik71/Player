@@ -34,8 +34,31 @@ public final class WledZoneMapper {
 
     private List<Zone> cachedZones;
     private WledSettings cachedFor;
+    private final float[] cachedCrops = new float[4];
 
     public float currentTopCrop() { return detectedTopCrop; }
+
+    /** Crops in use (top, bottom, left, right): detected ones in Auto mode, else the chosen preset/custom values. */
+    public float[] effectiveCrops(WledSettings s) {
+        if (s.autoLetterbox) return new float[]{detectedTopCrop, detectedBottomCrop, detectedLeftCrop, detectedRightCrop};
+        return s.manualCrops();
+    }
+
+    /** Picture shape found by Auto mode, e.g. "2.39:1". */
+    public String detectedLabel() {
+        return labelFor(detectedTopCrop, detectedLeftCrop);
+    }
+
+    static String labelFor(float topCrop, float leftCrop) {
+        if (leftCrop >= 0.10f) return "4:3";
+        if (leftCrop >= 0.05f) return "1.66:1";
+        if (topCrop >= 0.15f) return "2.55:1";
+        if (topCrop >= 0.12f) return "2.39:1";
+        if (topCrop >= 0.09f) return "2.20:1";
+        if (topCrop >= 0.05f) return "2.00:1";
+        if (topCrop >= 0.015f) return "1.85:1";
+        return "16:9";
+    }
 
     public void reset() {
         detectedTopCrop = detectedBottomCrop = candidateTopCrop = 0f;
@@ -46,14 +69,16 @@ public final class WledZoneMapper {
         cachedFor = null;
     }
 
-    /** Cached zones; recomputed only when the settings object or the detected bars change. */
+    /** Cached zones; recomputed only when the settings object or the crops in use change. */
     public List<Zone> zones(WledSettings s) {
-        if (cachedZones != null && cachedFor == s) return cachedZones;
-        boolean auto = s.autoLetterbox;
-        cachedZones = computeLedZones(s,
-                auto ? detectedTopCrop : 0f, auto ? detectedBottomCrop : 0f,
-                auto ? detectedLeftCrop : 0f, auto ? detectedRightCrop : 0f);
+        float[] c = effectiveCrops(s);
+        if (cachedZones != null && cachedFor == s && c[0] == cachedCrops[0] && c[1] == cachedCrops[1]
+                && c[2] == cachedCrops[2] && c[3] == cachedCrops[3]) {
+            return cachedZones;
+        }
+        cachedZones = computeLedZones(s, c[0], c[1], c[2], c[3]);
         cachedFor = s;
+        System.arraycopy(c, 0, cachedCrops, 0, 4);
         return cachedZones;
     }
 

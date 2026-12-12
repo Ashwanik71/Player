@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp">
+
+    <com.brouken.player.wled.WledLayoutPreviewView
+        android:id="@+id/wled_preview_view"
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:background="#FF101214" />
+
+    <TextView
+        android:id="@+id/wled_preview_caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textAppearance="?android:attr/textAppearanceSmall" />
+</LinearLayout>

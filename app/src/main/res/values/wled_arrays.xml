@@ -60,16 +60,70 @@
     </string-array>
 
     <string-array name="wled_fps_entries">
-        <item>20 per second</item>
-        <item>30 per second (recommended)</item>
+        <item>30 per second (lighter)</item>
         <item>45 per second</item>
-        <item>60 per second</item>
+        <item>60 per second (fastest, recommended)</item>
     </string-array>
     <string-array name="wled_fps_values">
-        <item>20</item>
         <item>30</item>
         <item>45</item>
         <item>60</item>
+    </string-array>
+
+    <string-array name="wled_output_fps_entries">
+        <item>30 per second (for slow controllers)</item>
+        <item>60 per second (recommended)</item>
+        <item>90 per second (ESP32 only)</item>
+    </string-array>
+    <string-array name="wled_output_fps_values">
+        <item>30</item>
+        <item>60</item>
+        <item>90</item>
+    </string-array>
+
+    <string-array name="wled_resolution_entries">
+        <item>80 × 45 (lightest)</item>
+        <item>160 × 90 (recommended)</item>
+        <item>320 × 180 (most precise edges)</item>
+    </string-array>
+    <string-array name="wled_resolution_values">
+        <item>LOW</item>
+        <item>STANDARD</item>
+        <item>HIGH</item>
+    </string-array>
+
+    <string-array name="wled_aspect_entries">
+        <item>Auto: follow black bars as they come and go</item>
+        <item>16:9 full screen (use the whole picture)</item>
+        <item>2.39:1 CinemaScope</item>
+        <item>2.35:1 widescreen</item>
+        <item>2.20:1 (70 mm)</item>
+        <item>2.00:1 (Netflix)</item>
+        <item>1.85:1 flat</item>
+        <item>4:3 classic (side bars)</item>
+        <item>Custom: set each side</item>
+    </string-array>
+    <string-array name="wled_aspect_values">
+        <item>AUTO</item>
+        <item>FULL_16_9</item>
+        <item>SCOPE_2_39</item>
+        <item>WIDE_2_35</item>
+        <item>WIDE_2_20</item>
+        <item>UNIVISIUM_2_00</item>
+        <item>FLAT_1_85</item>
+        <item>PILLAR_4_3</item>
+        <item>CUSTOM</item>
+    </string-array>
+
+    <string-array name="wled_rgbw_mode_entries">
+        <item>Subtract: white LED replaces the common white (most accurate)</item>
+        <item>Add: white LED added on top (brightest)</item>
+        <item>Off: white LED stays dark</item>
+    </string-array>
+    <string-array name="wled_rgbw_mode_values">
+        <item>AUTO_SUBTRACT</item>
+        <item>AUTO_ADD</item>
+        <item>OFF</item>
     </string-array>
 
     <string-array name="wled_after_entries">

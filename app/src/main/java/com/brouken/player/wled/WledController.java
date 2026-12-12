@@ -2,6 +2,8 @@ package com.brouken.player.wled;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -27,6 +29,26 @@ public final class WledController implements SharedPreferences.OnSharedPreferenc
 
     public interface ResultCallback<T> { void onResult(T value); }
 
+    /** What the LEDs are doing right now, for the live panel. */
+    public static final class LiveInfo {
+        public final float snapshotsPerSecond;
+        public final float sendsPerSecond;
+        public final float snapshotMs;
+        public final long failedSnapshots;
+        public final String detectedShape;
+        public final boolean wifiLowLatency;
+
+        LiveInfo(float snapshotsPerSecond, float sendsPerSecond, float snapshotMs, long failedSnapshots,
+                 String detectedShape, boolean wifiLowLatency) {
+            this.snapshotsPerSecond = snapshotsPerSecond;
+            this.sendsPerSecond = sendsPerSecond;
+            this.snapshotMs = snapshotMs;
+            this.failedSnapshots = failedSnapshots;
+            this.detectedShape = detectedShape;
+            this.wifiLowLatency = wifiLowLatency;
+        }
+    }
+
     private static final String TAG = "WledController";
     private static final long FINISH_GRACE_MS = 2500L;
     private static final long TEST_REFRESH_MS = 500L;
@@ -38,7 +60,9 @@ public final class WledController implements SharedPreferences.OnSharedPreferenc
         return instance;
     }
 
+    private final Context appContext;
     private final SharedPreferences prefs;
+    private WifiManager.WifiLock wifiLock;
     private final WledUdpSender sender = new WledUdpSender(message -> Log.w(TAG, message));
     private final WledHttpClient http = new WledHttpClient();
     /** Serializes all WLED HTTP calls (wake, restore, off) and the test pattern. */
@@ -64,8 +88,21 @@ public final class WledController implements SharedPreferences.OnSharedPreferenc
     private WledHttpClient.PowerState savedState;
 
     private WledController(Context appContext) {
+        this.appContext = appContext;
         prefs = PreferenceManager.getDefaultSharedPreferences(appContext);
         settings = WledSettings.fromPrefs(prefs);
+        // Store values carried over from older versions, so every screen shows the same thing.
+        SharedPreferences.Editor migrate = prefs.edit();
+        boolean changed = false;
+        if (!prefs.contains(WledSettings.KEY_ASPECT)) {
+            migrate.putString(WledSettings.KEY_ASPECT, settings.aspectMode.name());
+            changed = true;
+        }
+        if (!prefs.contains(WledSettings.KEY_SMOOTHING) && prefs.contains(WledSettings.KEY_RESPONSE)) {
+            migrate.putInt(WledSettings.KEY_SMOOTHING, settings.smoothingPercent);
+            changed = true;
+        }
+        if (changed) migrate.apply();
         prefs.registerOnSharedPreferenceChangeListener(this);
     }
 
@@ -74,6 +111,31 @@ public final class WledController implements SharedPreferences.OnSharedPreferenc
     public WledSessionStats lastSession() { return lastSession; }
 
     public TestPattern activeTest() { return activeTest; }
+
+    /** Turns syncing on or off (same as the switch in the LED settings). */
+    public void setEnabled(boolean on) {
+        prefs.edit().putBoolean(WledSettings.KEY_ENABLED, on).apply();
+    }
+
+    /** Live numbers while a video drives the LEDs, else null. */
+    public LiveInfo liveInfo() {
+        WledFrameSampler current;
+        synchronized (lock) {
+            current = sampler;
+        }
+        if (current == null) return null;
+        WledAmbientEngine engine = current.engine();
+        WifiManager.WifiLock w = wifiLock;
+        return new LiveInfo(engine.captureRate(), engine.sendRate(), current.averageSnapshotMs(),
+                current.snapshotFailures(), engine.detectedLabel(), w != null && w.isHeld());
+    }
+
+    /** The running engine (zones, crops and current colors for the on-video overlay), else null. */
+    public WledAmbientEngine liveEngine() {
+        synchronized (lock) {
+            return sampler != null ? sampler.engine() : null;
+        }
+    }
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
@@ -111,19 +173,49 @@ public final class WledController implements SharedPreferences.OnSharedPreferenc
             WledSettings s = settings;
             boolean shouldRun = attachToken != null && s.enabled && s.isConfigured();
             if (shouldRun) {
-                if (sampler != null && samplerToken == attachToken) return;
+                if (sampler != null && samplerToken == attachToken) {
+                    setWifiLowLatency(s.lowLatencyWifi);
+                    return;
+                }
                 cancelPendingFinishLocked();
                 if (sampler != null) lastSession = sampler.stop();
                 beginSession(s.cleanIp());
                 sampler = new WledFrameSampler(new WledAmbientEngine(sender), () -> settings, attachView, attachPlaying);
                 samplerToken = attachToken;
                 sampler.start();
+                setWifiLowLatency(s.lowLatencyWifi);
             } else if (sampler != null) {
                 lastSession = sampler.stop();
                 sampler = null;
                 samplerToken = null;
+                setWifiLowLatency(false);
                 scheduleFinishLocked(false);
             }
+        }
+    }
+
+    /**
+     * Keeps Wi-Fi out of power-saving while LEDs run: without this, Android may hold packets
+     * back for tens of milliseconds, which makes the lights lag behind the picture.
+     */
+    private void setWifiLowLatency(boolean on) {
+        try {
+            if (on) {
+                if (wifiLock == null) {
+                    WifiManager wifi = (WifiManager) appContext.getSystemService(Context.WIFI_SERVICE);
+                    if (wifi == null) return;
+                    int mode = Build.VERSION.SDK_INT >= 29
+                            ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                            : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                    wifiLock = wifi.createWifiLock(mode, "JustPlayerLED:ambient");
+                    wifiLock.setReferenceCounted(false);
+                }
+                if (!wifiLock.isHeld()) wifiLock.acquire();
+            } else if (wifiLock != null && wifiLock.isHeld()) {
+                wifiLock.release();
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Wi-Fi low-latency mode unavailable", e);
         }
     }
 

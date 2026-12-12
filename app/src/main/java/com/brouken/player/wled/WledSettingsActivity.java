@@ -2,7 +2,10 @@ package com.brouken.player.wled;
 
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.InputType;
+
+import java.util.Locale;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -87,6 +90,37 @@ public class WledSettingsActivity extends AppCompatActivity {
                 });
             }
 
+            EditTextPreference port = findPreference(WledSettings.KEY_PORT);
+            if (port != null) {
+                port.setOnBindEditTextListener(editText -> editText.setInputType(InputType.TYPE_CLASS_NUMBER));
+                port.setOnPreferenceChangeListener((preference, newValue) -> {
+                    String digits = String.valueOf(newValue).replaceAll("[^0-9]", "");
+                    if (digits.isEmpty()) return true; // empty = protocol default
+                    try {
+                        int v = Integer.parseInt(digits);
+                        return v > 0 && v <= 65535;
+                    } catch (NumberFormatException e) {
+                        return false;
+                    }
+                });
+            }
+
+            ListPreference aspect = findPreference(WledSettings.KEY_ASPECT);
+            if (aspect != null) {
+                aspect.setOnPreferenceChangeListener((preference, newValue) -> {
+                    WledSettings now = controller.settings();
+                    if ("CUSTOM".equals(newValue) && now.aspectMode != WledSettings.AspectMode.CUSTOM) {
+                        // Start the custom values from the shape chosen before.
+                        float[] c = now.manualCrops();
+                        setSeek(WledSettings.KEY_CROP_TOP, Math.round(c[0] * 1000));
+                        setSeek(WledSettings.KEY_CROP_BOTTOM, Math.round(c[1] * 1000));
+                        setSeek(WledSettings.KEY_CROP_LEFT, Math.round(c[2] * 1000));
+                        setSeek(WledSettings.KEY_CROP_RIGHT, Math.round(c[3] * 1000));
+                    }
+                    return true;
+                });
+            }
+
             ListPreference test = findPreference("wled_test");
             if (test != null) {
                 test.setOnPreferenceChangeListener((preference, newValue) -> {
@@ -101,7 +135,7 @@ public class WledSettingsActivity extends AppCompatActivity {
         private void applyStyle(WledSettings.ColorStyle s) {
             setSeek(WledSettings.KEY_SATURATION, s.saturation);
             setSeek(WledSettings.KEY_CONTRAST, s.contrast);
-            setSeek(WledSettings.KEY_RESPONSE, s.response);
+            setSeek(WledSettings.KEY_SMOOTHING, s.smoothing);
             setSeek(WledSettings.KEY_BLACK, s.blackLevel);
             setSeek(WledSettings.KEY_BRIGHTNESS, s.brightness);
             setSeek(WledSettings.KEY_GAIN_R, 100);
@@ -124,14 +158,16 @@ public class WledSettingsActivity extends AppCompatActivity {
             }
             lastConnection = "Contacting " + clean + "…";
             refreshSummaries();
+            final long started = SystemClock.elapsedRealtime();
             controller.fetchDeviceInfo(clean, info -> {
+                long ms = SystemClock.elapsedRealtime() - started;
                 lastInfo = info;
                 if (info == null) {
                     lastConnection = "Can't reach " + clean + ". Check the address and that WLED is on the same Wi-Fi.";
                 } else {
                     String version = info.version.isEmpty() ? "" : " " + info.version;
                     lastConnection = "Connected: " + info.name + " (WLED" + version + "), "
-                            + info.ledCount + " LEDs" + (info.isRgbw ? ", RGBW" : "");
+                            + info.ledCount + " LEDs" + (info.isRgbw ? ", RGBW" : "") + ", answered in " + ms + " ms";
                 }
                 refreshSummaries();
             });
@@ -151,6 +187,28 @@ public class WledSettingsActivity extends AppCompatActivity {
                 }
                 total.setSummary(text);
             }
+            boolean custom = s.aspectMode == WledSettings.AspectMode.CUSTOM;
+            for (String key : new String[]{WledSettings.KEY_CROP_TOP, WledSettings.KEY_CROP_BOTTOM,
+                    WledSettings.KEY_CROP_LEFT, WledSettings.KEY_CROP_RIGHT}) {
+                Preference crop = findPreference(key);
+                if (crop == null) continue;
+                crop.setVisible(custom);
+                int pm = key.equals(WledSettings.KEY_CROP_TOP) ? s.cropTopPm
+                        : key.equals(WledSettings.KEY_CROP_BOTTOM) ? s.cropBottomPm
+                        : key.equals(WledSettings.KEY_CROP_LEFT) ? s.cropLeftPm : s.cropRightPm;
+                crop.setSummary(String.format(Locale.US, "%.1f%% of the picture", pm / 10f));
+            }
+            Preference smoothing = findPreference(WledSettings.KEY_SMOOTHING);
+            if (smoothing != null) {
+                smoothing.setSummary(WledQuickPanel.smoothingLabel(s.smoothingPercent)
+                        + ". Higher is calmer, 0 follows the picture instantly.");
+            }
+            Preference port = findPreference(WledSettings.KEY_PORT);
+            if (port != null) {
+                port.setSummary(s.customPort > 0 ? String.valueOf(s.customPort) : "Default (" + s.protocol.port + ")");
+            }
+            Preference preview = findPreference("wled_preview");
+            if (preview instanceof WledPreviewPreference) ((WledPreviewPreference) preview).refresh();
             Preference last = findPreference("wled_last");
             if (last != null) {
                 WledSessionStats stats = controller.lastSession();

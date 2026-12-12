@@ -8,7 +8,7 @@
             app:key="wled_enabled"
             app:defaultValue="false"
             app:title="Sync LEDs with video"
-            app:summaryOn="On: the strip follows the picture while a video plays"
+            app:summaryOn="On: the strip follows the picture while a video plays. Tip: press the bulb button while watching for live controls."
             app:summaryOff="Off" />
 
         <EditTextPreference
@@ -29,9 +29,18 @@
             app:entryValues="@array/wled_protocol_values"
             app:title="Protocol"
             app:useSimpleSummaryProvider="true" />
+
+        <EditTextPreference
+            app:key="wled_port"
+            app:title="Port"
+            android:dialogMessage="Leave empty to use the protocol's normal port (DDP 4048, DRGB/WARLS 21324)" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="LED layout (copy from WLED TV, Perimeter Geometry)">
+
+        <com.brouken.player.wled.WledPreviewPreference
+            app:key="wled_preview"
+            android:selectable="false" />
 
         <EditTextPreference
             app:key="wled_top"
@@ -92,6 +101,62 @@
             app:title="RGBW strip (SK6812)"
             app:summary="Only if your strip has a separate white LED (DDP only)" />
 
+        <ListPreference
+            app:key="wled_rgbw_mode"
+            app:defaultValue="AUTO_SUBTRACT"
+            app:dependency="wled_rgbw"
+            app:entries="@array/wled_rgbw_mode_entries"
+            app:entryValues="@array/wled_rgbw_mode_values"
+            app:title="White LED use"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Picture area (aspect ratio)">
+
+        <ListPreference
+            app:key="wled_aspect"
+            app:defaultValue="AUTO"
+            app:entries="@array/wled_aspect_entries"
+            app:entryValues="@array/wled_aspect_values"
+            app:title="Aspect ratio"
+            app:useSimpleSummaryProvider="true" />
+
+        <SeekBarPreference
+            app:key="wled_crop_top"
+            android:defaultValue="0"
+            android:max="400"
+            app:min="0"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="false"
+            app:title="Ignore at top" />
+
+        <SeekBarPreference
+            app:key="wled_crop_bottom"
+            android:defaultValue="0"
+            android:max="400"
+            app:min="0"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="false"
+            app:title="Ignore at bottom" />
+
+        <SeekBarPreference
+            app:key="wled_crop_left"
+            android:defaultValue="0"
+            android:max="400"
+            app:min="0"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="false"
+            app:title="Ignore at left" />
+
+        <SeekBarPreference
+            app:key="wled_crop_right"
+            android:defaultValue="0"
+            android:max="400"
+            app:min="0"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="false"
+            app:title="Ignore at right" />
+
         <SeekBarPreference
             app:key="wled_depth"
             android:defaultValue="12"
@@ -101,12 +166,54 @@
             app:showSeekBarValue="true"
             app:title="Edge depth (%)"
             app:summary="How far into the picture each LED looks" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Motion and speed">
+
+        <SeekBarPreference
+            app:key="wled_smoothing"
+            android:defaultValue="63"
+            android:max="100"
+            app:min="0"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            app:title="Motion smoothing" />
 
         <SwitchPreferenceCompat
-            app:key="wled_letterbox"
+            app:key="wled_adaptive"
             app:defaultValue="true"
-            app:title="Ignore black bars"
-            app:summary="Follow the real picture edge in widescreen movies" />
+            app:title="Adaptive smoothing"
+            app:summary="Follow scene cuts and flashes faster, keep slow fades smooth" />
+
+        <ListPreference
+            app:key="wled_capture_fps"
+            app:defaultValue="60"
+            app:entries="@array/wled_fps_entries"
+            app:entryValues="@array/wled_fps_values"
+            app:title="Picture reads per second"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            app:key="wled_output_fps"
+            app:defaultValue="60"
+            app:entries="@array/wled_output_fps_entries"
+            app:entryValues="@array/wled_output_fps_values"
+            app:title="LED updates per second"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            app:key="wled_resolution"
+            app:defaultValue="STANDARD"
+            app:entries="@array/wled_resolution_entries"
+            app:entryValues="@array/wled_resolution_values"
+            app:title="Picture sample size"
+            app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            app:key="wled_low_latency"
+            app:defaultValue="true"
+            app:title="Wi-Fi fast mode"
+            app:summary="Keeps Wi-Fi out of power saving while the LEDs run, so they don't lag behind the picture" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Colors">
@@ -147,16 +254,6 @@
             app:title="Contrast (%)" />
 
         <SeekBarPreference
-            app:key="wled_response"
-            android:defaultValue="40"
-            android:max="100"
-            app:min="10"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            app:title="Response speed"
-            app:summary="Lower is smoother, higher reacts faster (WLED TV smoothing x100)" />
-
-        <SeekBarPreference
             app:key="wled_black"
             android:defaultValue="8"
             android:max="50"
@@ -164,7 +261,7 @@
             app:seekBarIncrement="1"
             app:showSeekBarValue="true"
             app:title="Black level cutoff"
-            app:summary="Dark scenes at or below this turn the LEDs off" />
+            app:summary="Dark scenes at or below this turn the LEDs off (with a soft fade)" />
 
         <SeekBarPreference
             app:key="wled_gain_r"
@@ -192,17 +289,37 @@
             app:seekBarIncrement="5"
             app:showSeekBarValue="true"
             app:title="Blue gain (%)" />
+
+        <SeekBarPreference
+            app:key="wled_gamma_r"
+            android:defaultValue="100"
+            android:max="250"
+            app:min="50"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:title="Red gamma (100 = neutral)"
+            app:summary="Higher darkens mid-tones of this color" />
+
+        <SeekBarPreference
+            app:key="wled_gamma_g"
+            android:defaultValue="100"
+            android:max="250"
+            app:min="50"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:title="Green gamma (100 = neutral)" />
+
+        <SeekBarPreference
+            app:key="wled_gamma_b"
+            android:defaultValue="100"
+            android:max="250"
+            app:min="50"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:title="Blue gamma (100 = neutral)" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Behavior">
-
-        <ListPreference
-            app:key="wled_fps"
-            app:defaultValue="30"
-            app:entries="@array/wled_fps_entries"
-            app:entryValues="@array/wled_fps_values"
-            app:title="Update rate"
-            app:useSimpleSummaryProvider="true" />
 
         <ListPreference
             app:key="wled_after"

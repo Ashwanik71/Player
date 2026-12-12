@@ -75,7 +75,14 @@ public final class WledUdpSender implements WledFrameSink {
     }
 
     private DatagramSocket ensureSocket() throws Exception {
-        if (socket == null || socket.isClosed()) socket = new DatagramSocket();
+        if (socket == null || socket.isClosed()) {
+            socket = new DatagramSocket();
+            try {
+                // Mark packets as low-latency (DSCP EF), so Wi-Fi sends them in its fastest queue.
+                socket.setTrafficClass(0xB8);
+            } catch (Exception ignored) {
+            }
+        }
         return socket;
     }
 

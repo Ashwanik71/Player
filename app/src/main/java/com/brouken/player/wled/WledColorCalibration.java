@@ -7,9 +7,12 @@ public final class WledColorCalibration {
     public final int maxBrightness;
     public final int blackThreshold;
     public final float gainR, gainG, gainB;
+    /** Per-channel gamma curve (1.0 = unchanged, higher = darker mid-tones). */
+    public final float gammaR, gammaG, gammaB;
 
     public WledColorCalibration(float saturation, float contrast, int maxBrightness, int blackThreshold,
-                                float gainR, float gainG, float gainB) {
+                                float gainR, float gainG, float gainB,
+                                float gammaR, float gammaG, float gammaB) {
         this.saturation = saturation;
         this.contrast = contrast;
         this.maxBrightness = maxBrightness;
@@ -17,11 +20,15 @@ public final class WledColorCalibration {
         this.gainR = gainR;
         this.gainG = gainG;
         this.gainB = gainB;
+        this.gammaR = gammaR;
+        this.gammaG = gammaG;
+        this.gammaB = gammaB;
     }
 
     boolean sameAs(WledColorCalibration o) {
         return o != null && o.saturation == saturation && o.contrast == contrast
                 && o.maxBrightness == maxBrightness && o.blackThreshold == blackThreshold
-                && o.gainR == gainR && o.gainG == gainG && o.gainB == gainB;
+                && o.gainR == gainR && o.gainG == gainG && o.gainB == gainB
+                && o.gammaR == gammaR && o.gammaG == gammaG && o.gammaB == gammaB;
     }
 }

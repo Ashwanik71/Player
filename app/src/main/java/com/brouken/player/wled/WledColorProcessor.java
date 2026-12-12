@@ -25,6 +25,8 @@ public final class WledColorProcessor {
     private int[] probeY = new int[0];
 
     private float[] smoothed = new float[0];
+    /** Width of the soft black-level fade, in 0..255 steps. */
+    private static final float BLACK_KNEE = 6f;
 
     public void reset() {
         smoothed = new float[0];
@@ -54,6 +56,9 @@ public final class WledColorProcessor {
         int x1 = clamp((int) (z.right * width), x0 + 1, width);
         int y0 = clamp((int) (z.top * height), 0, height - 1);
         int y1 = clamp((int) (z.bottom * height), y0 + 1, height);
+        // Stay one pixel inside larger zones, so a neighbouring edge never bleeds in (as WLED TV).
+        if (x1 - x0 >= 4) { x0++; x1--; }
+        if (y1 - y0 >= 4) { y0++; y1--; }
         int stepX = Math.max(1, Math.max(1, x1 - x0) / 8);
         int stepY = Math.max(1, Math.max(1, y1 - y0) / 8);
         int limit = buf.limit();
@@ -103,9 +108,12 @@ public final class WledColorProcessor {
                     outG = gray + (outG - gray) * eff;
                     outB = gray + (outB - gray) * eff;
                 }
-                outR *= gainR;
-                outG *= gainG;
-                outB *= gainB;
+                // Soft black level: fade in over a few steps above the cutoff instead of
+                // snapping on, which stops dark scenes from flickering on and off.
+                float knee = clampF((raw - cutoff) / BLACK_KNEE, 0f, 1f);
+                outR *= gainR * knee;
+                outG *= gainG * knee;
+                outB *= gainB * knee;
             }
         }
         out[off] = (byte) clamp(Math.round(outR), 0, 255);
@@ -120,12 +128,13 @@ public final class WledColorProcessor {
         lutR = new float[256];
         lutG = new float[256];
         lutB = new float[256];
+        float gR = clampF(cal.gammaR, 0.5f, 2.5f);
+        float gG = clampF(cal.gammaG, 0.5f, 2.5f);
+        float gB = clampF(cal.gammaB, 0.5f, 2.5f);
         for (int i = 0; i < 256; i++) {
-            float v = i;
-            if (contrast != 1f) v = Math.max(0f, 128f + (v - 128f) * contrast);
-            lutR[i] = v;
-            lutG[i] = v;
-            lutB[i] = v;
+            lutR[i] = curve(i, gR, contrast);
+            lutG[i] = curve(i, gG, contrast);
+            lutB[i] = curve(i, gB, contrast);
         }
         gainR = clampF(cal.gainR, 0.2f, 2.5f) * scale;
         gainG = clampF(cal.gainG, 0.2f, 2.5f) * scale;
@@ -133,48 +142,69 @@ public final class WledColorProcessor {
         lutKey = cal;
     }
 
+    private static float curve(int i, float gamma, float contrast) {
+        float v = gamma != 1f ? 255f * (float) Math.pow(i / 255f, gamma) : i;
+        if (contrast != 1f) v = Math.max(0f, 128f + (v - 128f) * contrast);
+        return v;
+    }
+
     // ------------------------------------------------------------------ smoothing
 
     /**
-     * Adaptive exponential smoothing: calm on static scenes, faster on scene cuts.
-     * factor = weight of the new color per 60 Hz step (WLED TV's scale);
-     * stepsPer60Hz rescales it when frames arrive at another rate (2.0 at 30 fps).
+     * Motion smoothing, one step per LED update: moves every LED part of the way towards its
+     * target color. {@code factor} is WLED TV's smoothing factor (share of the new color per
+     * 60 Hz step; 1 = instant) and is rescaled for the actual update rate, so the feel is the
+     * same at 30, 60 or 90 updates per second. With {@code adaptive}, big scene changes
+     * (cuts, flashes) are followed faster than slow fades, as in WLED TV.
+     * Returns true if any output byte changed.
      */
-    public void applySmoothing(byte[] raw, int leds, float factor, byte[] out, float stepsPer60Hz) {
+    public boolean smoothStep(byte[] target, int leds, float factor, boolean adaptive, float ticksPerSecond, byte[] out) {
         int total = leds * 3;
-        if (total <= 0 || raw.length < total || out.length < total) return;
+        if (total <= 0 || target.length < total || out.length < total) return false;
         if (smoothed.length != total) {
             smoothed = new float[total];
-            for (int i = 0; i < total; i++) smoothed[i] = raw[i] & 0xFF;
+            for (int i = 0; i < total; i++) smoothed[i] = target[i] & 0xFF;
         }
-        double sumSq = 0;
-        for (int i = 0; i < leds; i++) {
-            int idx = i * 3;
-            float dr = (raw[idx] & 0xFF) - smoothed[idx];
-            float dg = (raw[idx + 1] & 0xFF) - smoothed[idx + 1];
-            float db = (raw[idx + 2] & 0xFF) - smoothed[idx + 2];
-            sumSq += dr * dr + dg * dg + db * db;
-        }
-        double avgDistance = Math.sqrt(sumSq / leds);
-
         float base = clampF(factor, 0.05f, 1f);
-        float maxAlpha = base >= 0.70f ? 0.90f : Math.max(base, Math.min(base * 1.6f, 0.55f));
-        float alpha60;
-        if (base >= maxAlpha) alpha60 = base;
-        else if (avgDistance >= 60.0) alpha60 = maxAlpha;
-        else if (avgDistance >= 30.0) alpha60 = base + (float) ((avgDistance - 30.0) / 30.0) * (maxAlpha - base);
-        else alpha60 = base;
-
+        float alpha60 = base;
+        if (adaptive && base < 1f) {
+            double sumSq = 0;
+            for (int i = 0; i < leds; i++) {
+                int idx = i * 3;
+                float dr = (target[idx] & 0xFF) - smoothed[idx];
+                float dg = (target[idx + 1] & 0xFF) - smoothed[idx + 1];
+                float db = (target[idx + 2] & 0xFF) - smoothed[idx + 2];
+                sumSq += dr * dr + dg * dg + db * db;
+            }
+            double avgDistance = Math.sqrt(sumSq / leds);
+            float maxAlpha = base >= 0.70f ? 0.90f : Math.max(base, Math.min(base * 1.6f, 0.55f));
+            if (avgDistance >= 60.0) alpha60 = maxAlpha;
+            else if (avgDistance >= 30.0) alpha60 = base + (float) ((avgDistance - 30.0) / 30.0) * (maxAlpha - base);
+        }
         float alpha = alpha60;
-        if (stepsPer60Hz != 1f && alpha60 < 1f) {
-            alpha = clampF(1f - (float) Math.pow(1f - alpha60, clampF(stepsPer60Hz, 0.25f, 8f)), 0.01f, 1f);
+        float steps = 60f / clampF(ticksPerSecond, 10f, 240f);
+        if (alpha60 < 1f && steps != 1f) {
+            alpha = clampF(1f - (float) Math.pow(1f - alpha60, steps), 0.005f, 1f);
         }
         float keep = 1f - alpha;
+        boolean changed = false;
         for (int i = 0; i < total; i++) {
-            float v = smoothed[i] * keep + (raw[i] & 0xFF) * alpha;
+            float t = target[i] & 0xFF;
+            float v = smoothed[i] * keep + t * alpha;
+            // Land exactly on the target once within half a step, so fades finish cleanly.
+            if (Math.abs(t - v) < 0.5f) v = t;
             smoothed[i] = v;
-            out[i] = (byte) clamp((int) (v + 0.5f), 0, 255);
+            byte b = (byte) clamp((int) (v + 0.5f), 0, 255);
+            if (out[i] != b) {
+                out[i] = b;
+                changed = true;
+            }
         }
+        return changed;
+    }
+
+    public void resetSmoothing() {
+        smoothed = new float[0];
     }
 
     // ------------------------------------------------------------------ black bars
@@ -298,6 +328,15 @@ public final class WledColorProcessor {
      */
     public static int encodeWireFrame(byte[] src, int leds, WledSettings.ColorOrder order,
                                       boolean rgbw, byte[] out) {
+        return encodeWireFrame(src, leds, order, rgbw, WledSettings.RgbwMode.AUTO_SUBTRACT, out);
+    }
+
+    /**
+     * RGBW modes (as WLED TV): AUTO_SUBTRACT moves the common part of R, G, B to the white LED;
+     * AUTO_ADD keeps R, G, B and adds that white on top (brighter); OFF leaves white dark.
+     */
+    public static int encodeWireFrame(byte[] src, int leds, WledSettings.ColorOrder order,
+                                      boolean rgbw, WledSettings.RgbwMode mode, byte[] out) {
         if (leds <= 0 || src.length < leds * 3) return 0;
         int bpl = rgbw ? 4 : 3;
         int required = leds * bpl;
@@ -310,11 +349,13 @@ public final class WledColorProcessor {
         for (int i = 0; i < leds; i++) {
             int s = i * 3;
             int r = src[s] & 0xFF, g = src[s + 1] & 0xFF, b = src[s + 2] & 0xFF, w = 0;
-            if (rgbw) {
+            if (rgbw && mode != WledSettings.RgbwMode.OFF) {
                 w = Math.min(r, Math.min(g, b));
-                r -= w;
-                g -= w;
-                b -= w;
+                if (mode == WledSettings.RgbwMode.AUTO_SUBTRACT) {
+                    r -= w;
+                    g -= w;
+                    b -= w;
+                }
             }
             int c0, c1, c2;
             switch (order) {
